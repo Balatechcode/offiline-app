@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>JSON Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#007bff">
+
+  <style>
+    body {
+      font-family: Arial;
+      margin: 0;
+      background: #f5f5f5;
+    }
+
+    /* 🔝 Sticky Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      padding: 15px;
+      z-index: 1000;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      margin: 0 0 10px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filters label {
+      font-size: 14px;
+    }
+
+
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 15px;
+      border: none;
+      background: #007bff;
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #output {
+      padding: 10px;
+    }
+
+    /* 📦 Card */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 10px 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .number {
+      font-size: 16px;
+      font-weight: bold;
+      color: #007bff;
+      margin-bottom: 5px;
+    }
+
+    img {
+      width: 100%;
+      max-width: 200px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* 📱 Responsive Grid */
+    @media (min-width: 600px) {
+      #output {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      #output {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    /* ⬆️ Go Top Button */
+    #topBtn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: none;
+      background: #007bff;
+      color: #fff;
+      border: none;
+      padding: 12px 15px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .search-container {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-container input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    .search-container button {
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #007bff;
+      color: white;
+      border: none;
+      white-space: nowrap;
+    }
+
+    /* 📱 Mobile Fix */
+    @media (max-width: 600px) {
+      .search-container {
+        flex-direction: column;
+      }
+
+      #search {
+        width: 80vw;
+      }
+
+      .search-container button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="topbar">
+    <h2>Select Fields</h2>
+
+    <div class="filters">
+      <label><input type="checkbox" value="boothno" checked> Booth</label>
+      <label><input type="checkbox" value="companynameen" checked> Company</label>
+      <label><input type="checkbox" value="exhibitnameen" checked> Exhibit</label>
+      <label><input type="checkbox" value="producttagen"> Tags</label>
+      <label><input type="checkbox" value="exhibitdescen"> Desc</label>
+      <label><input type="checkbox" value="exhibitkeywordsen"> Keywords</label>
+      <label><input type="checkbox" value="productfilename"> Image</label>
+    </div>
+
+    <!-- 🔍 Search -->
+    <div class="search-container">
+      <input type="text" id="search" placeholder="🔍 Search company, booth, exhibit...">
+      <button onclick="loadData()">Reload</button>
+    <button id="installBtn" style="display:none;">Install App</button>
+    </div>
+
+    <div id="output"></div>
+
+    <!-- ⬆️ Go Top -->
+    <button id="topBtn" onclick="scrollToTop()">↑</button>
+
+    <script>
+
+      let allItems = [];
+
+      async function loadData() {
+        try {
+          const res = await fetch("./data.json");
+          const json = await res.json();
+
+          let items = [];
+
+          json.forEach(obj => {
+            const data = obj?.data?.body?.result?.items;
+            if (data) items.push(...data);
+          });
+
+          allItems = items;
+          renderData(items);
+
+        } catch (err) {
+          console.error(err);
+          alert("Error loading JSON ❌");
+        }
+      }
+
+      function renderData(items) {
+        const selected = Array.from(
+          document.querySelectorAll("input[type=checkbox]:checked")
+        ).map(cb => cb.value);
+
+        let html = "";
+
+        items.forEach((item, index) => {
+          const f = item.fields;
+          if (!f) return;
+
+          html += `<div class="card">`;
+          html += `<div class="number">#${index + 1}</div>`;
+
+          selected.forEach(field => {
+            if (!f[field]) return;
+
+            if (field === "productfilename") {
+              html += `<img src="${f[field]}" loading="lazy">`;
+            } else {
+              html += `<p><b>${field}:</b> ${f[field]}</p>`;
+            }
+          });
+
+          html += `</div>`;
+        });
+
+        document.getElementById("output").innerHTML = html;
+      }
+
+      /* 🔍 Search Filter */
+      document.getElementById("search").addEventListener("input", function () {
+        const query = this.value.toLowerCase();
+
+        const filtered = allItems.filter(item => {
+          const f = item.fields || {};
+
+          return Object.values(f).some(val =>
+            String(val).toLowerCase().includes(query)
+          );
+        });
+
+        renderData(filtered);
+      });
+
+      /* ⬆️ Go Top */
+      window.onscroll = function () {
+        document.getElementById("topBtn").style.display =
+          window.scrollY > 300 ? "block" : "none";
+      };
+
+      function scrollToTop() {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      let deferredPrompt;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("installBtn").style.display = "block";
+});
+
+document.getElementById("installBtn").addEventListener("click", () => {
+  deferredPrompt.prompt();
+});
+
+    </script>
+
+    <script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js")
+    .then(() => console.log("SW Registered"));
+}
+</script>
+
+</body>
+
+</html>
